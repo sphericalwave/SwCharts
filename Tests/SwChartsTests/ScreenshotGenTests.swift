@@ -53,6 +53,8 @@ final class ScreenshotGenTests: XCTestCase {
              } })),
             ("PeriodPicker", CGSize(width: 390, height: 60),
              AnyView(PeriodPicker(selection: .constant(.week)).padding())),
+            ("StatsPeriodPicker", CGSize(width: 390, height: 60),
+             AnyView(StatsPeriodPicker(selection: .constant(.all)).padding())),
             ("CalendarHeatmap",CGSize(width: 390, height: 140),
              AnyView(Form { Section {
                  CalendarHeatmap(weeks: 17, today: Date(timeIntervalSince1970: 1_700_000_000), scrollable: false) { day in
