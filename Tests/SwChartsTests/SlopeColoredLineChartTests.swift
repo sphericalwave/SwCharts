@@ -60,6 +60,45 @@ final class SlopeColoredLineChartTests: XCTestCase {
         XCTAssertEqual(SlopeColoredLineChart.projectionPoints(ahead, from: []), ahead)
     }
 
+    // MARK: - projectionEndMarker
+
+    func testProjectionPathWholeEndsOnTheLastDashedLeg() throws {
+        let all = points([1, 2, 5, 9])
+        let line = Array(all.prefix(2))
+        let path = try XCTUnwrap(SlopeColoredLineChart.projectionPath([all[2], all[3]], from: line, progress: 1))
+        XCTAssertEqual(path.points, [all[1], all[2], all[3]].map { $0.centered() })
+        XCTAssertEqual(path.leg.from, all[2].centered())
+        XCTAssertEqual(path.leg.to, all[3].centered())
+        XCTAssertNil(SlopeColoredLineChart.projectionPath([], from: line, progress: 1))
+    }
+
+    func testProjectionPathPartwayStopsAlongItsLeg() throws {
+        let all = points([1, 2, 6])
+        let line = Array(all.prefix(2))
+        let from = all[1].centered(), to = all[2].centered()
+        let half = try XCTUnwrap(SlopeColoredLineChart.projectionPath([all[2]], from: line, progress: 0.5))
+        XCTAssertEqual(half.points.count, 2)
+        XCTAssertEqual(half.points[1].value, 4, accuracy: 0.0001)
+        XCTAssertEqual(half.points[1].start.timeIntervalSince(from.start),
+                       to.start.timeIntervalSince(from.start) / 2, accuracy: 0.001)
+        XCTAssertEqual(half.leg.to, to)
+        // At the start the tip sits on the line's end, still headed along the leg.
+        let start = try XCTUnwrap(SlopeColoredLineChart.projectionPath([all[2]], from: line, progress: 0))
+        XCTAssertEqual(start.points.last, from)
+        XCTAssertEqual(start.leg.to, to)
+    }
+
+    func testMarkerRotationTurnsUpRightGlyphAlongLeg() {
+        let origin = CGPoint(x: 10, y: 10)
+        func degrees(_ to: CGPoint) -> Double {
+            SlopeColoredLineChart.markerRotation(from: origin, to: to).degrees
+        }
+        XCTAssertEqual(degrees(CGPoint(x: 20, y: 0)), 0, accuracy: 0.001)     // up-right: as drawn
+        XCTAssertEqual(degrees(CGPoint(x: 10, y: 0)), -45, accuracy: 0.001)   // straight up
+        XCTAssertEqual(degrees(CGPoint(x: 20, y: 10)), 45, accuracy: 0.001)   // flat right
+        XCTAssertEqual(degrees(origin), 0, accuracy: 0.001)                   // no leg
+    }
+
     // MARK: - curves(line:projection:)
 
     func testCurvesSplitSolidLineFromProjection() {

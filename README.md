@@ -20,6 +20,7 @@ mean/stddev.
 | `PeriodPicker` | ![PeriodPicker](Docs/img/period-picker.png) |
 | `SlopeColoredLineChart` | ![SlopeColoredLineChart](Docs/img/slope-colored-line-chart.png) |
 | `SlopeColoredSeriesChart` | ![SlopeColoredSeriesChart](Docs/img/slope-colored-series-chart.png) |
+| `StatsPeriodPicker` | ![StatsPeriodPicker](Docs/img/stats-period-picker.png) |
 <!-- SCREENSHOTS:END -->
 
 ## Requirements

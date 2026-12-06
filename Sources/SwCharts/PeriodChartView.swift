@@ -12,18 +12,18 @@ import Charts
 /// - the buckets as a trend-colored line (`.line`, the `SlopeColoredLineChart`
 ///   look) or bars (`.bar`), with a dashed rule at the window average;
 /// - the current, unfinished week or month faded and labelled "so far";
-/// - press-and-drag to read: hold a finger on the chart for a moment, then
-///   slide it, and the header shows the bucket under it. Lifting the finger
-///   clears it and the header goes back to the latest period. A swipe that
-///   moves before the hold registers is left to the container (a paged
-///   `TabView`, a `ScrollView`), so it selects nothing;
+/// - opt-in press-and-drag to read (`selectable: true`): hold a finger on
+///   the chart for a moment, then slide it, and the header shows the bucket
+///   under it. Lifting the finger clears it and the header goes back to the
+///   latest period. A swipe that moves before the hold registers is left to
+///   the container (a paged `TabView`, a `ScrollView`), so it selects nothing;
 /// - optionally a `bucketDetail` line naming what a bucket's value came
 ///   from (the lift behind a weekly max), in the header and on the selected
 ///   point;
 /// - optionally a `PeriodGoal`: a dashed goal line across each bucket (scaled
 ///   per period for `.sum` metrics) and each bar/point tinted hit or miss;
 /// - optionally `wholeNumbers` y ticks, for counts (sessions, sets);
-/// - press-and-drag reading can be turned off with `selectable: false`;
+/// - not selectable by default: touches pass through to the container;
 /// - optionally, for `.line`, `interpolation: .catmullRom`: one smooth
 ///   `CatmullRomSpline` curve that keeps each segment's rising/falling color
 ///   and the dashed, faded "so far" leg;
@@ -68,6 +68,7 @@ public struct PeriodChartView: View {
     private let interpolation: LineInterpolation
     private let reference: Reference?
     private let windowLabel: String?
+    private let flippedAxis: Bool
 
     /// A fixed level drawn as a labelled dashed line. Purely visual: it
     /// doesn't tint buckets, count hits or change the header.
@@ -103,12 +104,13 @@ public struct PeriodChartView: View {
         height: CGFloat = 160,
         bucketDetail: ((PeriodBucket) -> String?)? = nil,
         wholeNumbers: Bool = false,
-        selectable: Bool = true,
+        selectable: Bool = false,
         interpolation: LineInterpolation = .linear,
         bucketCount: Int? = nil,
         trimLeadingEmpty: Bool = false,
         reference: Reference? = nil,
         windowLabel: String? = nil,
+        flippedAxis: Bool = false,
         bucketer: PeriodBucketer = PeriodBucketer(),
         now: Date = .now
     ) {
@@ -136,6 +138,7 @@ public struct PeriodChartView: View {
         self.interpolation = interpolation
         self.reference = reference
         self.windowLabel = windowLabel
+        self.flippedAxis = flippedAxis
     }
 
     private var selectedBucket: PeriodBucket? {
@@ -202,9 +205,11 @@ public struct PeriodChartView: View {
         }
     }
 
+    /// With `flippedAxis` (samples negated so lower-is-better climbs), the arrow
+    /// points the way the real value moved; the colour still follows the line.
     private func changeLabel(_ change: Double) -> some View {
         HStack(spacing: 1) {
-            Image(systemName: change >= 0 ? "arrow.up" : "arrow.down")
+            Image(systemName: (change >= 0) != flippedAxis ? "arrow.up" : "arrow.down")
             Text(abs(change).formatted(.percent.precision(.fractionLength(abs(change) < 0.1 ? 1 : 0))))
         }
         .font(.caption.monospacedDigit().bold())
