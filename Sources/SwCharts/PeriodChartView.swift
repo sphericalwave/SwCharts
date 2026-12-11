@@ -217,10 +217,8 @@ public struct PeriodChartView: View {
     }
 
     private func caption(for bucket: PeriodBucket) -> String {
-        if bucket.id == buckets.last?.id {
-            return bucket.isPartial ? "\(period.currentLabel) so far" : period.currentLabel
-        }
-        return Self.caption(for: bucket.start, period: period, calendar: calendar)
+        Self.headerCaption(for: bucket, isLatest: bucket.id == buckets.last?.id, period: period,
+                           today: .now, calendar: calendar)
     }
 
     // MARK: Chart
@@ -607,6 +605,19 @@ public struct PeriodChartView: View {
             if bucketCount > 12 { return date.formatted(style.month(.abbreviated).year(.twoDigits)) }
             return date.formatted(style.month(.abbreviated))
         }
+    }
+
+    /// The header's caption for `bucket`. The newest bucket reads "Today" /
+    /// "This week" / "This month" only while it holds `today`: a chart ending
+    /// on an earlier day (`now` set to a day the screen is showing) names that
+    /// day instead of calling it today.
+    static func headerCaption(for bucket: PeriodBucket, isLatest: Bool, period: ChartPeriod,
+                              today: Date, calendar: Calendar) -> String {
+        let holdsToday = bucket.start <= today && today < bucket.end
+        let name = isLatest && holdsToday
+            ? period.currentLabel
+            : caption(for: bucket.start, period: period, calendar: calendar)
+        return isLatest && bucket.isPartial ? "\(name) so far" : name
     }
 
     static func caption(for start: Date, period: ChartPeriod, calendar: Calendar) -> String {

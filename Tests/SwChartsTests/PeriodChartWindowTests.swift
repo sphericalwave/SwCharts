@@ -30,4 +30,27 @@ final class PeriodChartWindowTests: XCTestCase {
                                                now: now, bucketCount: 14)
         XCTAssertEqual(buckets.count, 14)
     }
+
+    // MARK: Header caption
+
+    private let utc: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        return cal
+    }()
+
+    func testLatestBucketHoldingTodayReadsToday() {
+        let today = bucket(10, 1)
+        let caption = PeriodChartView.headerCaption(for: today, isLatest: true, period: .day,
+                                                    today: today.start.addingTimeInterval(3_600), calendar: utc)
+        XCTAssertEqual(caption, "Today")
+    }
+
+    func testLatestBucketOnAnEarlierDayNamesThatDay() {
+        let earlier = bucket(10, 1)
+        let caption = PeriodChartView.headerCaption(for: earlier, isLatest: true, period: .day,
+                                                    today: earlier.end.addingTimeInterval(3_600), calendar: utc)
+        XCTAssertNotEqual(caption, "Today")
+        XCTAssertEqual(caption, PeriodChartView.caption(for: earlier.start, period: .day, calendar: utc))
+    }
 }
