@@ -22,6 +22,8 @@ import Charts
 ///   point;
 /// - optionally a `PeriodGoal`: a dashed goal line across each bucket (scaled
 ///   per period for `.sum` metrics) and each bar/point tinted hit or miss;
+/// - axes on the house rules (`ChartAxisStyle`): x labels centered under
+///   their gridlines, no y label at zero, "6 L" not "6.0 L";
 /// - optionally `wholeNumbers` y ticks, for counts (sessions, sets);
 /// - not selectable by default: touches pass through to the container;
 /// - optionally, for `.line`, `interpolation: .catmullRom`: one smooth
@@ -277,14 +279,16 @@ public struct PeriodChartView: View {
         .chartXAxis {
             AxisMarks(values: axisDates) { value in
                 AxisGridLine()
-                // Trailing-anchored: the newest label sits at the plot's
-                // right edge and would truncate if centered.
-                AxisValueLabel(anchor: .topTrailing) {
+                // Centered under the gridline (ChartAxisStyle). Fixed size so
+                // the newest label runs past the plot's edge, into the space
+                // the dropped zero label leaves, instead of truncating.
+                AxisValueLabel(anchor: .top) {
                     // Ticks sit at bucket midpoints; label with the start
                     // ("week of Oct 5"), not the midpoint's Thursday.
                     if let date = value.as(Date.self) {
                         let start = buckets.last { $0.start <= date }?.start ?? date
                         Text(Self.axisLabel(for: start, period: period, bucketCount: buckets.count, calendar: calendar))
+                            .fixedSize()
                     }
                 }
             }
@@ -306,8 +310,9 @@ public struct PeriodChartView: View {
     private func yAxisMark(_ value: AxisValue) -> some AxisMark {
         AxisGridLine()
         AxisValueLabel {
-            if let value = value.as(Double.self) {
-                Text(valueLabel(value))
+            if let value = value.as(Double.self),
+               let label = ChartAxisStyle.tickLabel(value, valueLabel: valueLabel) {
+                Text(label)
             }
         }
     }
