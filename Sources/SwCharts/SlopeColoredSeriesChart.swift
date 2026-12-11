@@ -122,8 +122,9 @@ public struct SlopeColoredSeriesChart: View {
             AxisMarks { value in
                 AxisGridLine()
                 AxisValueLabel {
-                    if let value = value.as(Double.self) {
-                        Text(yAxisLabel(value))
+                    if let value = value.as(Double.self),
+                       let label = ChartAxisStyle.tickLabel(value, valueLabel: yAxisLabel) {
+                        Text(label)
                     }
                 }
             }

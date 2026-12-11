@@ -210,12 +210,21 @@ public struct SlopeColoredLineChart: View {
         .chartOverlay { proxy in
             projectionEndMarkerOverlay(line: line, proxy: proxy)
         }
+        // House axis rules (ChartAxisStyle): x labels centered under their
+        // gridlines, no y label at zero, whole ticks without ".0".
+        .chartXAxis {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisValueLabel(anchor: .top)
+            }
+        }
         .chartYAxis {
             AxisMarks { value in
                 AxisGridLine()
                 AxisValueLabel {
-                    if let value = value.as(Double.self) {
-                        Text(yAxisLabel(value))
+                    if let value = value.as(Double.self),
+                       let label = ChartAxisStyle.tickLabel(value, valueLabel: yAxisLabel) {
+                        Text(label)
                     }
                 }
             }
