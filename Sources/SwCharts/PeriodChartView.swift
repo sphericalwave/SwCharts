@@ -35,7 +35,12 @@ import Charts
 /// - optionally a `reference` line: a fixed, labelled dashed level (e.g.
 ///   "isotonic 9 g/L") with no hit/miss tint — unlike a `goal`;
 /// - optionally a `windowLabel` naming a non-standard window ("all time"),
-///   for a `bucketCount` the period's own description would misstate.
+///   for a `bucketCount` the period's own description would misstate;
+/// - optionally `samplePoints`: individual readings drawn as small faint
+///   dots at their own times, under the line or bars, so a day with several
+///   readings shows each one and not only the day's value. Usually the same
+///   `samples`; it may hold more (readings left out of the daily value).
+///   Dots outside the window are dropped; the y-axis stretches to fit the rest.
 ///
 /// Empty buckets are gaps, not zeros. Pair it with a `PeriodPicker` in the
 /// navigation bar's principal slot. Renders plain content — wrap it in your
@@ -71,6 +76,7 @@ public struct PeriodChartView: View {
     private let reference: Reference?
     private let windowLabel: String?
     private let flippedAxis: Bool
+    private let samplePoints: [DatedSample]
 
     /// A fixed level drawn as a labelled dashed line. Purely visual: it
     /// doesn't tint buckets, count hits or change the header.
@@ -113,6 +119,7 @@ public struct PeriodChartView: View {
         reference: Reference? = nil,
         windowLabel: String? = nil,
         flippedAxis: Bool = false,
+        samplePoints: [DatedSample] = [],
         bucketer: PeriodBucketer = PeriodBucketer(),
         now: Date = .now
     ) {
@@ -141,6 +148,7 @@ public struct PeriodChartView: View {
         self.reference = reference
         self.windowLabel = windowLabel
         self.flippedAxis = flippedAxis
+        self.samplePoints = Self.samples(samplePoints, within: buckets)
     }
 
     private var selectedBucket: PeriodBucket? {
@@ -261,6 +269,7 @@ public struct PeriodChartView: View {
                     .foregroundStyle(Color.secondary.opacity(0.6))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
+            samplePointMarks
             if style == .line {
                 if interpolation == .catmullRom {
                     smoothLineMarks
@@ -389,6 +398,20 @@ public struct PeriodChartView: View {
         }
     }
 
+    /// Each reading as a small faint dot at its own time, drawn first so the
+    /// line, its points and the bars sit on top.
+    @ChartContentBuilder
+    private var samplePointMarks: some ChartContent {
+        ForEach(Array(samplePoints.enumerated()), id: \.offset) { _, sample in
+            PointMark(
+                x: .value("Date", sample.date),
+                y: .value("Value", sample.value)
+            )
+            .symbolSize(14)
+            .foregroundStyle(Color.secondary.opacity(0.55))
+        }
+    }
+
     @ChartContentBuilder
     private var barMarks: some ChartContent {
         ForEach(plotted) { entry in
@@ -490,13 +513,13 @@ public struct PeriodChartView: View {
 
     private var yDomain: ClosedRange<Double> {
         let points = plotted.map(\.point)
-        let targets = goalTargets
+        let levels = goalTargets + samplePoints.map(\.value)
         switch style {
         case .line:
-            let goalPoints = targets.map { ChartPoint(start: .distantPast, value: $0) }
+            let goalPoints = levels.map { ChartPoint(start: .distantPast, value: $0) }
             return PeriodGoalBarChart.paddedDomain(points: points + goalPoints, goal: summary.windowAverage)
         case .bar:
-            return Self.barDomain(values: points.map(\.value) + targets)
+            return Self.barDomain(values: points.map(\.value) + levels)
         }
     }
 
@@ -514,6 +537,13 @@ public struct PeriodChartView: View {
     }
 
     // MARK: Pure helpers
+
+    /// The samples that fall inside the buckets' window, so a dot off the
+    /// left edge doesn't stretch the y-axis for nothing.
+    static func samples(_ samples: [DatedSample], within buckets: [PeriodBucket]) -> [DatedSample] {
+        guard let start = buckets.first?.start, let end = buckets.last?.end else { return [] }
+        return samples.filter { $0.date >= start && $0.date < end }
+    }
 
     /// `bucket` stretched to a whole period, for the header's goal label —
     /// the newest bucket is the current week/month, whose goal is the full

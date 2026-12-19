@@ -53,4 +53,22 @@ final class PeriodChartWindowTests: XCTestCase {
         XCTAssertNotEqual(caption, "Today")
         XCTAssertEqual(caption, PeriodChartView.caption(for: earlier.start, period: .day, calendar: utc))
     }
+
+    func testSamplePointsKeepEveryReadingInsideTheWindow() {
+        let buckets = [bucket(10, 1), bucket(11, 2)]
+        let day = 86_400.0
+        let readings = [
+            DatedSample(date: Date(timeIntervalSince1970: 9 * day + 100), value: 9),       // before
+            DatedSample(date: Date(timeIntervalSince1970: 10 * day), value: 1),            // first instant
+            DatedSample(date: Date(timeIntervalSince1970: 11 * day + 3_600), value: 2),    // same day,
+            DatedSample(date: Date(timeIntervalSince1970: 11 * day + 7_200), value: 3),    // two readings
+            DatedSample(date: Date(timeIntervalSince1970: 12 * day), value: 4)             // end is open
+        ]
+        let kept = PeriodChartView.samples(readings, within: buckets)
+        XCTAssertEqual(kept.map(\.value), [1, 2, 3])
+    }
+
+    func testSamplePointsEmptyWithoutBuckets() {
+        XCTAssertEqual(PeriodChartView.samples([DatedSample(date: .now, value: 1)], within: []), [])
+    }
 }
